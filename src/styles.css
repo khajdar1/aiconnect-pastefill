@@ -1,0 +1,304 @@
+/* One scene: an apron at night, with the work laid out on its ground. Things light up when the email is read. The words the AI
+   used light up like the gate sign, and the fields they land in take the same light. What the AI may not touch stays unlit. */
+
+:root {
+  color-scheme: dark;
+  --night: #040404;
+  --night-slot: #282522;
+  --light: #f6f3ee;
+  --quiet: #b9b2a9;
+  --alarm: #ff8a75;
+  --sign: #ffdd00;
+  --ink: #0b0a08;
+  --edge-line: rgb(255 255 255 / .36);
+  --veil: rgb(4 4 4 / .74);
+  --round: .75rem;
+  --settle: cubic-bezier(.2, .8, .2, 1);
+  --edge: max(clamp(1.25rem, 4.45vw, 6rem), env(safe-area-inset-left), env(safe-area-inset-right));
+  --font: 'Overpass Variable', system-ui, sans-serif;
+
+  /* AI Connect's own window, in the page's type and light. */
+  --aic-font: var(--font);
+  --aic-ink: var(--light);
+  --aic-muted: var(--quiet);
+  --aic-surface: #1c1a18;
+  --aic-ground: var(--night-slot);
+  --aic-border: #3a3632;
+  --aic-field-edge: #8a827a;
+  --aic-accent: var(--sign);
+  --aic-accent-ink: var(--ink);
+  --aic-focus: var(--sign);
+  --aic-radius: 12px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  position: relative;
+  margin: 0;
+  overflow-x: clip;
+  background: var(--night);
+  color: var(--light);
+  font: 400 1.0625rem/1.5 var(--font);
+  -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, p, ol, fieldset { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+button, input, select, textarea { font: inherit; color: inherit; touch-action: manipulation; }
+a { color: inherit; text-underline-offset: .2em; }
+.icon { flex: none; }
+
+:focus-visible { outline: 3px solid var(--light); outline-offset: 3px; }
+
+.unseen { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; }
+
+/* The photograph: its black sky is the page's ground, so the words stand in it without a box or a veil. */
+.photo { overflow: clip; }
+
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1.5rem;
+  padding: 1.25rem var(--edge) 0; }
+.brand { padding-top: .15em; font-size: 1.5rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
+.connection { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .25rem 1rem; min-height: 2.75rem; }
+.connection .button { min-height: 2.75rem; font-size: 1rem; }
+
+h1 { font-weight: 600; letter-spacing: -.025em; text-wrap: balance; }
+.intro p { text-wrap: pretty; }
+
+/* Three weights of one button: yellow starts the fill, light stands on the night, quiet steps back. */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .625rem; min-height: 3.25rem;
+  padding: .6rem 1.25rem .45rem; border: 1px solid transparent; border-radius: var(--round); background: var(--light);
+  color: var(--ink); font-size: 1.0625rem; font-weight: 650; line-height: 1.2; cursor: pointer;
+  transition: background-color 160ms, border-color 160ms, transform 160ms var(--settle);
+}
+.button .icon { margin-top: -.15em; }
+.button:hover { background: #fff; }
+.button:active { transform: scale(.98); }
+.button.main { background: var(--sign); }
+.button.main:hover { background: #ffe94d; }
+.button.main .icon { transition: transform 240ms var(--settle); }
+.button.main:hover .icon { transform: translateX(3px); }
+.button.quiet { border-color: #6d665e; background: transparent; color: var(--light); }
+.button.quiet:hover { border-color: var(--light); background: var(--night-slot); }
+.button:disabled { background: var(--night-slot); color: var(--quiet); cursor: not-allowed; }
+
+/* The text the visitor gives. */
+.given { display: flex; flex-direction: column; min-width: 0; }
+.samples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .25rem; padding: .25rem; border-radius: 1rem;
+  background: rgb(255 255 255 / .1); }
+.samples button { min-height: 2.75rem; padding: .35rem .6rem .2rem; border: 0; border-radius: var(--round); background: none;
+  color: var(--quiet); font-size: 1rem; line-height: 1.2; cursor: pointer; transition: background-color 160ms, color 160ms; }
+.samples button:hover { color: var(--light); }
+.samples button[aria-pressed='true'] { background: var(--light); color: var(--ink); font-weight: 650; }
+.actions { display: flex; flex-wrap: wrap; gap: .625rem; padding-top: .875rem; }
+.actions .button { flex: 1 1 auto; }
+
+.outcome { padding-top: 1rem; scroll-margin-bottom: 1rem; text-wrap: pretty; }
+.outcome[data-phase='idle'] { display: none; }
+.outcome[data-phase='failed'] > p { color: var(--alarm); }
+.steps { list-style: none; color: var(--quiet); font-size: 1rem; }
+.steps li { display: inline; overflow-wrap: anywhere; }
+.steps li:not(:last-child)::after { content: '. '; }
+.steps li[data-tone='refused'] { color: var(--light); }
+.recorded { padding-top: .5rem; color: var(--quiet); font-size: 1rem; text-wrap: pretty; }
+.recorded strong { color: var(--light); font-weight: 650; }
+
+.source { position: relative; display: grid; margin: 1rem -.35rem 0; overflow: auto; scrollbar-color: #57514b transparent;
+  mask: linear-gradient(#000 calc(100% - 3rem), transparent); }
+.source:has(textarea:focus-visible) { mask: none; }
+.source::after { content: attr(data-text); visibility: hidden; }
+.source:has(.lit)::after { content: none; }
+.source::after, .source textarea, .lit { grid-area: 1 / 1; margin: 0; padding: .25rem .35rem 2.5rem; white-space: pre-wrap;
+  overflow-wrap: anywhere; line-height: 1.75rem; }
+.source textarea { width: 100%; height: 100%; min-height: 11rem; border: 0; border-radius: var(--round); background: none; resize: none;
+  overflow: hidden; }
+.source textarea:focus-visible { outline-offset: -3px; }
+.source textarea::placeholder { color: var(--quiet); opacity: 1; }
+/* Empty, it is plainly a place to paste into. */
+.source:has(textarea:placeholder-shown) { margin-inline: 0; mask: none; }
+.source textarea:placeholder-shown { padding: .75rem .875rem; border: 1.5px dashed #857d74; }
+
+/* While the AI reads, a light passes over the text. */
+.source[data-busy] textarea {
+  mask: linear-gradient(rgb(0 0 0 / .42) 42%, #000 50%, rgb(0 0 0 / .42) 58%) 0 100% / 100% 300%;
+  animation: reading 2.6s linear infinite;
+}
+@keyframes reading { from { mask-position: 0 100%; } to { mask-position: 0 0; } }
+
+.lit { color: var(--quiet); }
+/* The light reaches past the words without moving them. */
+mark { padding: .16em .1em .06em; margin-inline: -.1em; border-radius: 4px; background: var(--sign); color: var(--ink); cursor: pointer;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  transition: background-color 160ms, color 160ms, box-shadow 160ms;
+  animation: light-up 200ms calc(var(--order, 0) * 95ms) steps(3) backwards; }
+mark[data-basis='read'] { background: none; color: var(--sign); box-shadow: inset 0 0 0 1.5px var(--sign); }
+@keyframes light-up { from { background-color: transparent; color: var(--quiet); box-shadow: none; } }
+/* One field in use: only its sign stays lit. */
+.lit[data-active] mark:not([data-on]) { background: none; color: var(--quiet); box-shadow: none; }
+mark[data-on] { background: var(--sign); color: var(--ink); }
+
+/* The claim, on the same ground as the text. */
+.claim { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; --code-field: calc(var(--code) * 2.02); }
+.head { display: flex; justify-content: space-between; align-items: center; min-height: 3.25rem; }
+h2 { padding-top: .12em; font-size: 1.625rem; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
+.button.clear { min-height: 2.5rem; padding: .4rem .9rem .25rem; font-size: 1rem; }
+
+.details { display: grid; gap: 1.125rem; }
+.details fieldset, .yours { display: flex; gap: .75rem; }
+.fields { flex: 1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .625rem; min-width: 0; }
+.pictogram { flex: none; width: 3rem; height: 3rem; margin-top: .5rem; padding: .5rem; border-radius: .5rem; background: var(--sign);
+  color: var(--ink); }
+.pictogram[data-of='own'] { background: var(--light); }
+
+.field { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0;
+  padding: .55rem .875rem .4rem; border: 1px solid var(--edge-line); border-radius: var(--round);
+  background: linear-gradient(rgb(255 255 255 / .13), rgb(255 255 255 / .05)); backdrop-filter: blur(10px);
+  transition: border-color 420ms; }
+.details .field { grid-column: span 6; }
+.details .field[data-size='third'] { grid-column: span 4; }
+.details .field[data-size='full'] { grid-column: 1 / -1; }
+.field > label { color: var(--quiet); font-size: .875rem; line-height: 1.3; overflow-wrap: anywhere; }
+.field > label::after { content: ''; position: absolute; inset: 0; cursor: text; }
+.field > :is(input, select, textarea) {
+  position: relative; z-index: 1; width: 100%; min-width: 0; min-height: 1.75rem; padding: .2rem 0 0; border: 0; border-radius: 0;
+  background: none; font-size: 1.125rem; font-weight: 600; line-height: 1.35; outline: 0;
+}
+.field > textarea { display: block; resize: none; field-sizing: content; max-height: 9rem; }
+.field > select { appearance: none; padding-right: 1.5rem; cursor: pointer; text-overflow: ellipsis;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 5l6 6 6-6' fill='none' stroke='%23f6f3ee' stroke-width='2'/%3E%3C/svg%3E")
+    right 0 center / .875rem no-repeat; }
+.field > select:has(option[value='']:checked), .field > input[type='date']:invalid { color: var(--quiet); font-weight: 400; }
+.field > input[type='number'] { appearance: textfield; }
+.field option { background: #1c1a18; color: var(--light); font-size: 1rem; }
+.field:hover { border-color: var(--light); }
+.field:focus-within { border-color: var(--light); outline: 2px solid var(--light); }
+
+/* The light on a field is the amber of the lamps in the photograph; yellow this thin turns green on black.
+   A field takes it when its words arrive, as they are lit in the text: filled for a copy, outlined for a reading. It
+   goes dark again when the visitor writes over them. */
+.route .field[data-basis]:not([data-landing]) > input { color: var(--sign); }
+.details .field[data-basis]:not([data-landing]) { border-color: var(--sign); }
+.details .field[data-basis='copied']:not([data-landing]) { border-color: rgb(255 205 40 / .65);
+  background: linear-gradient(rgb(255 172 28 / .36), rgb(255 172 28 / .09)); }
+.details .field[data-basis='copied']:not([data-landing]) > label { color: #f5ecc0; }
+.field[data-landing] > :is(input, select, textarea) { color: transparent; }
+.field[data-landing] > .evidence { opacity: 0; }
+
+.route { display: grid; grid-template-columns: minmax(0, var(--code-field)) minmax(1.5rem, 1fr) minmax(0, var(--code-field)); align-items: start; gap: clamp(.5rem, 1.2vw, 1.25rem); }
+.field[data-size='code'] > input { height: 1em; padding: .08em 0 0; margin-left: -.04em; font-size: var(--code);
+  font-weight: 700; line-height: 1; letter-spacing: -.04em; }
+.field[data-size='code'] > input:placeholder-shown { margin-left: 0; }
+.field[data-size='code'] > input::placeholder { color: var(--quiet); font-size: 1.125rem; font-weight: 400; letter-spacing: 0; opacity: 1; }
+.route .field:not(:has(:placeholder-shown), :focus-within) { padding-inline: 0; border-color: transparent; background: none; backdrop-filter: none; }
+
+/* Dashed until both airports are known. Then the line is painted through and the aircraft taxis along it. */
+.way { position: relative; height: var(--code); margin-top: 1.95rem; color: var(--quiet); }
+.way::before, .way::after { content: ''; position: absolute; inset: calc(50% - 1.5px) 0 auto; border-top: 3px dashed currentColor; }
+.way::after { border-top: 3px solid var(--sign); clip-path: inset(0 100% 0 0); transition: clip-path 1100ms var(--settle); }
+.way svg { position: absolute; z-index: 1; top: 50%; left: 0; width: clamp(1.75rem, 3.6vw, 3.25rem); translate: 0 -50%;
+  padding-inline: .2rem; transition: left 1100ms var(--settle), translate 1100ms var(--settle), color 300ms; }
+.route:not(:has(:placeholder-shown, [data-landing])) .way { color: transparent; }
+.route:not(:has(:placeholder-shown, [data-landing])) .way::after { clip-path: inset(0); }
+.route:not(:has(:placeholder-shown, [data-landing])) .way svg { left: 50%; color: var(--sign); translate: -50% -50%; }
+
+.evidence { padding-block: .1rem; font-size: .9375rem; line-height: 1.4; overflow-wrap: anywhere; pointer-events: none;
+  transition: opacity 240ms; }
+.evidence strong { padding: .14em .45em .02em; border-radius: 4px; background: var(--sign); color: var(--ink);
+  font-size: .875rem; font-weight: 700; }
+/* Beside the label, so the quote has the line to itself. */
+.details .evidence { font-size: .875rem; }
+.details .evidence strong { position: absolute; top: .55rem; right: .8rem; line-height: 1.25; }
+
+/* What only the visitor does. */
+.yours { padding-top: 1.25rem; border-top: 2px dashed rgb(255 255 255 / .28); }
+.yours .fields > p { grid-column: 1 / -1; color: var(--quiet); font-size: 1rem; line-height: 1.4; }
+.yours .fields > p:empty { display: none; }
+.yours .fields > p[role='status'] { color: var(--light); font-weight: 600; }
+.yours .field { grid-column: span 8; }
+.button.send { grid-column: span 4; align-self: stretch; }
+
+/* Words on their way from the text to the claim. */
+.flight { position: absolute; z-index: 20; pointer-events: none; transform-origin: 0 50%; white-space: nowrap;
+  will-change: transform, opacity; }
+.flight.words { padding: .16em .28em .06em; border-radius: 4px; background: var(--sign); color: var(--ink);
+  line-height: 1.2; }
+.flight.value { overflow: hidden; }
+
+footer { display: grid; gap: .35rem 3rem; padding: 3.5rem var(--edge) 3rem; color: var(--quiet); font-size: 1rem; }
+
+@media (max-width: 1099px) {
+  .photo { margin: -1.25rem calc(-1 * var(--edge)) -.5rem; mask: linear-gradient(transparent, #000 14%, #000 62%, transparent); }
+  .photo img { display: block; width: 100%; height: clamp(14rem, 62vw, 23rem); object-fit: cover; object-position: 42% 42%; }
+  .intro { display: grid; padding: 1.25rem var(--edge) 0; }
+  h1 { font-size: clamp(2rem, 10.2vw, 3.25rem); line-height: 1.06; }
+  h1, .intro p { position: relative; z-index: 1; }
+  .work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; padding: 1.5rem var(--edge) 0; }
+  .source { max-height: 25rem; }
+  .taken { scroll-margin-top: .75rem; }
+  .beside { padding: 0 0 .75rem; }
+  .claim { --code: min(17vw, 9rem); }
+}
+
+@media (min-width: 640px) and (max-width: 1099px) {
+  h1 { font-size: 3.5rem; }
+  .claim { --code: min(8rem, 17vw); }
+}
+
+@media (min-width: 640px) {
+  .samples { display: flex; flex-wrap: wrap; }
+  .samples button { flex: 1 1 auto; }
+}
+
+@media (max-width: 639px) {
+  .top { gap: .5rem .75rem; }
+  .connection { gap: .25rem .6rem; font-size: .9375rem; }
+  .connection .button.quiet { padding-inline: .75rem; font-size: .9375rem; }
+  .pictogram { width: 2.25rem; height: 2.25rem; padding: .35rem; }
+  .details fieldset, .yours { gap: .625rem; }
+  .actions .button { flex-basis: 100%; }
+  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .details .field, .details .field[data-size='third'] { grid-column: span 1; }
+  .details .field:not(:has([name='flight'], [name='booking'], [name='expenses'], [name='currency'])) { grid-column: 1 / -1; }
+  .field:has([name='booking']) { order: 0; }
+  .field:has([name='date']) { order: 1; }
+  .yours .field { grid-column: 1 / -1; }
+  .button.send { grid-column: 1 / -1; order: 1; margin-top: .25rem; }
+  .yours .fields > p[role='status'] { order: 2; }
+}
+
+@media (min-width: 1100px) {
+  /* Its sky stays behind the words: they keep their size on a smaller screen, and the picture does not. */
+  .photo { position: fixed; inset: max(-3vw, calc(9rem - 13vw)) 0 auto; z-index: -1; mask: linear-gradient(#000 70%, transparent); }
+  .photo img { display: block; width: 100%; height: auto; }
+  .intro { display: flex; justify-content: space-between; align-items: start; gap: 2rem; min-height: calc(29vw - 4rem);
+    padding: 1.5rem var(--edge) 0; }
+  h1 { font-size: clamp(2.5rem, 4vw, 5.5rem); line-height: 1.05; }
+  h1 span { display: block; }
+  .intro p { width: clamp(22rem, 25vw, 25rem); padding-top: .35rem; font-size: clamp(1rem, 1.15vw, 1.3125rem); }
+
+  /* The scene stays where it is, and its ground darkens under the work as that moves over it. The claim sets the height; a longer
+     text scrolls in its own column. */
+  .work { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); gap: clamp(2rem, 4vw, 5rem); margin-top: -8rem;
+    padding: 8rem var(--edge) 0; scroll-margin-top: -6.75rem;
+    background: linear-gradient(transparent, rgb(4 4 4 / .55) 5rem, var(--veil) 8rem); }
+  .given > * { flex: none; }
+  .given > .source { flex: 1 1 0px; min-height: 0; }
+  .claim { --code: min(clamp(4.5rem, 7vw, 8.5rem), 8vw); --code-field: max(var(--code) * 2.02, 9.75rem); }
+  .beside { display: none; }
+
+  footer { grid-template-columns: 1fr 1fr; background: var(--veil); }
+}
+
+/* A low laptop screen still holds the whole claim. */
+@media (min-width: 1100px) and (max-height: 820px) {
+  .claim { --code: min(4.5rem, 8vw); gap: .75rem; }
+  .head { min-height: 2.5rem; }
+  .details { gap: .625rem; }
+  .yours { padding-top: .875rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; }
+}
